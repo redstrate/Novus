@@ -735,15 +735,14 @@ void ObjectPropertiesWidget::addMapRangeSection(physis_MapRangeInstanceObject &m
     unk1Edit->setValue(mapRange.unk1);
     layout->addRow(i18n("Unk1"), unk1Edit);
 
-    const auto housingSubdivisionEdit = new QLineEdit();
-    housingSubdivisionEdit->setReadOnly(true);
-    housingSubdivisionEdit->setText(QString::number(mapRange.housing_subdivision));
-    layout->addRow(i18n("Housing subdivision"), housingSubdivisionEdit);
+    const auto housingSubdivisionEdit = new EnumEdit<WardDivision>();
+    housingSubdivisionEdit->setValue(mapRange.housing_subdivision);
+    layout->addRow(i18n("Housing Ward Division"), housingSubdivisionEdit);
 
     const auto housingBlockIdEdit = new QLineEdit();
     housingBlockIdEdit->setReadOnly(true);
     housingBlockIdEdit->setText(QString::number(mapRange.housing_block_id));
-    layout->addRow(i18n("Housing block ID"), housingBlockIdEdit);
+    layout->addRow(i18n("Housing Block ID"), housingBlockIdEdit);
 
     const auto restBonusEffectiveCheckbox = new BoolEdit();
     restBonusEffectiveCheckbox->setValue(mapRange.rest_bonus_effective);
