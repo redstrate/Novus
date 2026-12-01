@@ -13,11 +13,13 @@ Schema::Schema(const QString &path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
+        qWarning() << "File could not be opened" << path << file.errorString();
         return;
     }
 
     auto bytes = file.readAll();
     if (bytes.isEmpty()) {
+        qWarning() << "File is empty" << path;
         return;
     }
 
