@@ -97,6 +97,10 @@ void MainWindow::jumpToSheet(const QString &name, const bool userAction)
     const auto path = QStringLiteral("exd/%1.exh").arg(name.toLower());
 
     const auto file = m_cache.read(path);
+    if (file.size == 0) {
+        qWarning() << "Failed to load EXH" << path;
+        return;
+    }
     m_exdPart->loadSheet(name, file);
 
     // Don't re-center the sheet list widget if the user selected it!
