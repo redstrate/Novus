@@ -18,13 +18,13 @@ public:
     void addFile(const QString &file);
     void importFileList(const QByteArray &file);
 
-    bool knowsFile(uint32_t i) const;
-    bool knowsPath(uint32_t i) const;
-    bool knowsFolder(uint32_t i) const;
+    [[nodiscard]] bool knowsFile(uint32_t i) const;
+    [[nodiscard]] bool knowsPath(uint32_t i) const;
+    [[nodiscard]] bool knowsFolder(uint32_t i) const;
 
-    QString getFilename(uint32_t i) const;
-    QString getPath(uint32_t i) const;
-    QString getFolder(uint32_t i) const;
+    [[nodiscard]] QString getFilename(uint32_t i) const;
+    [[nodiscard]] QString getPath(uint32_t i) const;
+    [[nodiscard]] QString getFolder(uint32_t i) const;
 
 private:
     void cacheDatabase();

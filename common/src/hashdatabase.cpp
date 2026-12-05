@@ -82,7 +82,7 @@ bool HashDatabase::knowsPath(const uint32_t i) const
     return m_pathHashes.contains(i);
 }
 
-bool HashDatabase::knowsFolder(uint32_t i) const
+bool HashDatabase::knowsFolder(const uint32_t i) const
 {
     return m_folderHashes.contains(i);
 }
