@@ -18,6 +18,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QNetworkReply>
+#include <QProgressDialog>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -235,6 +236,51 @@ void MainWindow::setupActions()
     actionCollection()->addAction(QStringLiteral("select_language"), m_exdPart->selectLanguageAction());
     actionCollection()->addAction(QStringLiteral("save_csv"), m_exdPart->saveCsvAction());
     actionCollection()->addAction(QStringLiteral("save_md"), m_exdPart->saveMdAction());
+
+    const auto saveAllCsvAction = new QAction(QIcon::fromTheme(QStringLiteral("text-csv")), i18n("Save All as CSV…"), this);
+    connect(saveAllCsvAction, &QAction::triggered, this, [this] {
+        const QString savePath = QFileDialog::getExistingDirectory(this, i18nc("@title:window", "Save CSV"), {});
+        if (!savePath.isEmpty()) {
+            QProgressDialog progress(i18n("Exporting CSV..."), i18n("Abort Export"), 0, m_sheetListWidget->widget()->model()->rowCount(), this);
+            progress.setWindowModality(Qt::WindowModal);
+
+            for (int i = 0; i < m_sheetListWidget->widget()->model()->rowCount(); i++) {
+                progress.setValue(i);
+
+                if (progress.wasCanceled())
+                    break;
+
+                const auto name = m_sheetListWidget->widget()->model()->data(m_sheetListWidget->widget()->model()->index(i, 0), Qt::DisplayRole).toString();
+
+                jumpToSheet(name, false);
+
+                QDir saveDir(savePath);
+                if (!saveDir.exists()) {
+                    saveDir.mkpath(saveDir.absolutePath());
+                }
+
+                QStringList directories = name.split(QLatin1Char('/'));
+                if (!directories.isEmpty()) {
+                    QString additionalDir;
+                    for (int i = 0; i < directories.length() - 1; i++) {
+                        additionalDir += directories[i] + QLatin1Char('/');
+                    }
+
+                    QDir actualSaveDir = saveDir.absoluteFilePath(additionalDir);
+                    if (!actualSaveDir.exists()) {
+                        actualSaveDir.mkpath(actualSaveDir.absolutePath());
+                    }
+
+                    QString fileName = directories.last();
+
+                    m_exdPart->saveCsv(actualSaveDir.absoluteFilePath(QStringLiteral("%1.csv").arg(fileName)));
+                } else {
+                    m_exdPart->saveCsv(saveDir.absoluteFilePath(QStringLiteral("%1.csv").arg(name)));
+                }
+            }
+        }
+    });
+    actionCollection()->addAction(QStringLiteral("save_all_csv"), saveAllCsvAction);
 
     const auto focusSearch = new QAction(i18nc("@action:inmenu", "Search"), this);
     focusSearch->setIcon(QIcon::fromTheme(QStringLiteral("search-symbolic")));

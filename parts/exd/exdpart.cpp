@@ -337,40 +337,7 @@ EXDPart::EXDPart(FileCache &cache, AbstractExcelResolver *resolver, QWidget *par
     connect(m_saveCsvAction, &QAction::triggered, this, [this] {
         const QString savePath = getSaveFileName(this, QStringLiteral("ExcelEditorCSVFile"), i18nc("@title:window", "Save CSV"), m_name, QStringLiteral("*.csv"));
         if (!savePath.isEmpty()) {
-            QString csvString;
-
-            for (uint32_t i = 0; i < m_exh.page_count; i++) {
-                const auto tableWidget = qobject_cast<QTableView *>(m_pageTabWidget->widget(i));
-                Q_ASSERT(tableWidget);
-
-                const auto model = tableWidget->model();
-                const int rows = model->rowCount();
-                const int columns = model->columnCount();
-
-                // Header
-                if (i == 0) {
-                    for (int j = 0; j < columns; j++) {
-                        csvString += model->headerData(j, Qt::Horizontal).toString();
-                        csvString += QStringLiteral(", ");
-                    }
-                    csvString += QStringLiteral("\n");
-                }
-
-                // Data
-                for (int k = 0; k < rows; k++) {
-                    for (int j = 0; j < columns; j++) {
-                        csvString += model->data(model->index(k, j), Qt::EditRole).toString();
-                        csvString += QStringLiteral(", ");
-                    }
-                    csvString += QStringLiteral("\n");
-                }
-            }
-
-            QFile csvFile(savePath);
-            if (csvFile.open(QIODevice::WriteOnly)) {
-                QTextStream out(&csvFile);
-                out << csvString;
-            }
+            saveCsv(savePath);
         }
     });
 
@@ -539,6 +506,44 @@ void EXDPart::save() const
 void EXDPart::editSchema() const
 {
     QDesktopServices::openUrl(QUrl(Schema::getPath(m_name)));
+}
+
+void EXDPart::saveCsv(const QString &fileName)
+{
+    QString csvString;
+
+    for (uint32_t i = 0; i < m_exh.page_count; i++) {
+        const auto tableWidget = qobject_cast<QTableView *>(m_pageTabWidget->widget(i));
+        Q_ASSERT(tableWidget);
+
+        const auto model = tableWidget->model();
+        const int rows = model->rowCount();
+        const int columns = model->columnCount();
+
+        // Header
+        if (i == 0) {
+            for (int j = 0; j < columns; j++) {
+                csvString += model->headerData(j, Qt::Horizontal).toString();
+                csvString += QStringLiteral(", ");
+            }
+            csvString += QStringLiteral("\n");
+        }
+
+        // Data
+        for (int k = 0; k < rows; k++) {
+            for (int j = 0; j < columns; j++) {
+                csvString += model->data(model->index(k, j), Qt::EditRole).toString();
+                csvString += QStringLiteral(", ");
+            }
+            csvString += QStringLiteral("\n");
+        }
+    }
+
+    QFile csvFile(fileName);
+    if (csvFile.open(QIODevice::WriteOnly)) {
+        QTextStream out(&csvFile);
+        out << csvString;
+    }
 }
 
 void EXDPart::setPreferredLanguage(const Language language)

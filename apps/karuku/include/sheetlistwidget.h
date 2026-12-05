@@ -16,6 +16,7 @@ public:
 
     void focusSearchField() const;
     void goToSheet(const QString &name) const;
+    QListView *widget() const;
 
 Q_SIGNALS:
     void sheetSelected(const QString &name);

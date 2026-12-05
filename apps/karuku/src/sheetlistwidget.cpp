@@ -69,4 +69,9 @@ void SheetListWidget::goToSheet(const QString &name) const
     m_listWidget->selectionModel()->select(indices.constFirst(), QItemSelectionModel::ClearAndSelect);
 }
 
+QListView *SheetListWidget::widget() const
+{
+    return m_listWidget;
+}
+
 #include "moc_sheetlistwidget.cpp"

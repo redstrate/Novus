@@ -31,6 +31,7 @@ public:
     void setReadOnly(bool readOnly);
     void save() const;
     void editSchema() const;
+    void saveCsv(const QString &fileName);
 
     void setPreferredLanguage(Language language);
     Language preferredLanguage() const;
