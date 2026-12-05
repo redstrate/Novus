@@ -22,9 +22,7 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
     m_rootItem = new TreeInformation();
     m_rootItem->type = TreeType::Root;
 
-    for (const auto &knownFolder : m_database.getKnownFolders()) {
-        addKnownFolder(knownFolder);
-    }
+    const auto knownFolders = m_database.getKnownFolders();
 
     qInfo() << "Reading index files...";
 
@@ -39,13 +37,19 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                 const auto hash = indexEntries.hashes[i];
                 switch (hash.tag) {
                 case Hash::Tag::SplitPath: {
-                    if (!m_knownDirHashes.contains(hash.split_path.path)) {
-                        addUnknownFolder(m_rootItem, hash.split_path.path);
-                    }
-
                     const auto completeHash =
                         static_cast<uint32_t>(static_cast<uint64_t>(hash.split_path.path) << 32 | static_cast<uint64_t>(hash.split_path.name));
 
+                    if (m_database.knowsPath(hash.split_path.path)) {
+                        if (!m_knownDirHashes.contains(hash.split_path.path)) {
+                            if (m_database.knowsPath(hash.split_path.path)) {
+                                const auto name = m_database.getFolder(hash.split_path.path);
+                                addKnownFolder(name);
+                            } else {
+                                addUnknownFolder(m_rootItem, hash.split_path.path);
+                            }
+                        }
+                    }
                     QString name;
                     if (m_database.knowsFile(completeHash)) {
                         name = m_database.getFilename(completeHash);
@@ -55,12 +59,18 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                 case Hash::Tag::FullPath:
                     if (m_database.knowsPath(hash.full_path._0)) {
                         const QString path = m_database.getPath(hash.full_path._0);
-
                         if (path.contains(QStringLiteral("/"))) {
-                            const int lastSlash = path.lastIndexOf(QStringLiteral("/"));
+                            const auto lastSlash = path.lastIndexOf(QStringLiteral("/"));
                             const QString filename = path.sliced(lastSlash + 1, path.length() - lastSlash - 1);
-                            const QString foldername = path.left(lastSlash);
-                            const auto folderHash = physis_generate_partial_hash(foldername.toStdString().c_str());
+                            const QString folderName = path.left(lastSlash);
+                            const auto folderHash = physis_generate_partial_hash(folderName.toStdString().c_str());
+                            if (!m_knownDirHashes.contains(folderHash)) {
+                                if (knownFolders.contains(folderName)) {
+                                    addKnownFolder(folderName);
+                                } else {
+                                    addUnknownFolder(m_rootItem, folderHash);
+                                }
+                            }
 
                             addFile(m_knownDirHashes.value(folderHash),
                                     hash.full_path._0,
@@ -71,6 +81,8 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                         } else {
                             Q_UNREACHABLE(); // root files don't exist in FFXIV
                         }
+                    } else {
+                        addFile(m_rootItem, hash.full_path._0, {}, hash.full_path._0, hash, info.filePath());
                     }
                 }
             }
