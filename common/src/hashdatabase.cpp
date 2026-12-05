@@ -72,21 +72,6 @@ void HashDatabase::addFile(const QString &file)
     m_fileHashes[hash] = filename;
 }
 
-QVector<QString> HashDatabase::getKnownFolders()
-{
-    QSqlQuery query;
-    query.setForwardOnly(true);
-    query.exec(QStringLiteral("SELECT name FROM folder_hashes"));
-
-    QVector<QString> folders;
-    while (query.next()) {
-        QString country = query.value(0).toString();
-        folders.push_back(country);
-    }
-
-    return folders;
-}
-
 bool HashDatabase::knowsFile(const uint32_t i) const
 {
     return m_fileHashes.contains(i);
@@ -95,6 +80,11 @@ bool HashDatabase::knowsFile(const uint32_t i) const
 bool HashDatabase::knowsPath(const uint32_t i) const
 {
     return m_pathHashes.contains(i);
+}
+
+bool HashDatabase::knowsFolder(uint32_t i) const
+{
+    return m_folderHashes.contains(i);
 }
 
 QString HashDatabase::getFilename(const uint32_t i) const

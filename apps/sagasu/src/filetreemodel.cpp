@@ -22,8 +22,6 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
     m_rootItem = new TreeInformation();
     m_rootItem->type = TreeType::Root;
 
-    const auto knownFolders = m_database.getKnownFolders();
-
     qInfo() << "Reading index files...";
 
     QDirIterator it(QStringLiteral("%1/sqpack").arg(gamePath), QDirIterator::Subdirectories);
@@ -40,14 +38,12 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                     const auto completeHash =
                         static_cast<uint32_t>(static_cast<uint64_t>(hash.split_path.path) << 32 | static_cast<uint64_t>(hash.split_path.name));
 
-                    if (m_database.knowsPath(hash.split_path.path)) {
-                        if (!m_knownDirHashes.contains(hash.split_path.path)) {
-                            if (m_database.knowsPath(hash.split_path.path)) {
-                                const auto name = m_database.getFolder(hash.split_path.path);
-                                addKnownFolder(name);
-                            } else {
-                                addUnknownFolder(m_rootItem, hash.split_path.path);
-                            }
+                    if (!m_knownDirHashes.contains(hash.split_path.path)) {
+                        if (m_database.knowsFolder(hash.split_path.path)) {
+                            const auto name = m_database.getFolder(hash.split_path.path);
+                            addKnownFolder(name);
+                        } else {
+                            addUnknownFolder(m_rootItem, hash.split_path.path);
                         }
                     }
                     QString name;
@@ -65,11 +61,7 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                             const QString folderName = path.left(lastSlash);
                             const auto folderHash = physis_generate_partial_hash(folderName.toStdString().c_str());
                             if (!m_knownDirHashes.contains(folderHash)) {
-                                if (knownFolders.contains(folderName)) {
-                                    addKnownFolder(folderName);
-                                } else {
-                                    addUnknownFolder(m_rootItem, folderHash);
-                                }
+                                addKnownFolder(folderName);
                             }
 
                             addFile(m_knownDirHashes.value(folderHash),
