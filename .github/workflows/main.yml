@@ -330,7 +330,7 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          printf "Host ryne.moe\nPort 38901\nStrictHostKeyChecking no" >> ~/.ssh/config
+          printf "Host ryne.moe\nPort ${{ secrets.DEPLOY_SSH_PORT }}\nStrictHostKeyChecking no" >> ~/.ssh/config
           chmod 700 ~/.ssh
           chmod 600 ~/.ssh/id_rsa
           chmod 644 ~/.ssh/config
