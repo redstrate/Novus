@@ -6,6 +6,7 @@
 #include "filecache.h"
 #include "filetypes.h"
 #include "physis.hpp"
+#include "utility.h"
 
 #include <KLocalizedString>
 #include <QIcon>
@@ -29,6 +30,12 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
         it.next();
         QFileInfo info = it.fileInfo();
         if (info.exists() && info.completeSuffix().contains(QStringLiteral(".index"))) {
+            const QString categoryEncoded = info.fileName().left(2);
+            const auto category = static_cast<Category>(categoryEncoded.toInt(nullptr, 16));
+            const auto categoryName = physis_category_to_directory(category);
+            const auto categoryHash = physis_generate_partial_hash(categoryName);
+            physis_free_string(categoryName);
+
             std::string pathStd = info.filePath().toStdString();
             const auto indexEntries = physis_index_parse(m_cache.platform(), pathStd.c_str());
             for (uint32_t i = 0; i < indexEntries.num_hashes; i++) {
@@ -43,7 +50,8 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                             const auto name = m_database.getFolder(hash.split_path.path);
                             addKnownFolder(name);
                         } else {
-                            addUnknownFolder(m_rootItem, hash.split_path.path);
+                            // Parent it to the dat file so it's not a mess
+                            addUnknownFolder(m_knownDirHashes.value(categoryHash), hash.split_path.path);
                         }
                     }
                     QString name;
@@ -74,7 +82,8 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                             Q_UNREACHABLE(); // root files don't exist in FFXIV
                         }
                     } else {
-                        addFile(m_rootItem, hash.full_path._0, {}, 0, hash, info.filePath());
+                        // Parent it to the dat file so it's not a mess
+                        addFile(m_knownDirHashes.value(categoryHash), hash.full_path._0, {}, 0, hash, info.filePath());
                     }
                 }
             }
