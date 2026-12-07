@@ -501,6 +501,10 @@ Texture Device::addGameTexture(physis_Texture gameTexture) const
     allocInfo.memoryTypeIndex = findMemoryType(memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     vkAllocateMemory(device, &allocInfo, nullptr, &newTexture.imageMemory);
+    if (newTexture.imageMemory == nullptr) {
+        qWarning() << "Failed to allocate texture!";
+        return newTexture;
+    }
 
     vkBindImageMemory(device, newTexture.image, newTexture.imageMemory, 0);
 

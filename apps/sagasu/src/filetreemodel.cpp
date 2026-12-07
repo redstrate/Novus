@@ -74,7 +74,7 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                             Q_UNREACHABLE(); // root files don't exist in FFXIV
                         }
                     } else {
-                        addFile(m_rootItem, hash.full_path._0, {}, hash.full_path._0, hash, info.filePath());
+                        addFile(m_rootItem, hash.full_path._0, {}, 0, hash, info.filePath());
                     }
                 }
             }
@@ -269,8 +269,10 @@ void FileTreeModel::addFile(TreeInformation *parentItem,
     }
 
     // Skip files we already found
-    if (parentItem->contains(nameHash)) {
-        return;
+    if (nameHash > 0) {
+        if (parentItem->contains(nameHash)) {
+            return;
+        }
     }
 
     const auto fileItem = new TreeInformation();

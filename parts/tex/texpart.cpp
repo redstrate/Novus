@@ -109,7 +109,11 @@ bool TexPart::loadTex(const Platform platform, const physis_Buffer file)
     m_levelAction->setEnabled(tex.mip_levels > 1);
     m_layerAction->setEnabled(tex.layers > 1);
 
-    m_label->setQPixmap(QPixmap::fromImage(m_levels[m_level][m_layer]));
+    if (!m_levels.isEmpty()) {
+        m_label->setQPixmap(QPixmap::fromImage(m_levels[m_level][m_layer]));
+    } else {
+        qWarning() << "Tried to load a texture with no levels?";
+    }
 
     physis_tex_free(&tex);
 
