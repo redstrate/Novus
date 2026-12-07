@@ -44,8 +44,8 @@ private:
     QMenu *m_fileActionsMenu = nullptr;
     QString m_currentPath;
 
-    void refreshParts(const QString &indexPath, Hash hash, const QString &path);
-    void loadPart(physis_Buffer file, const QFileInfo &info);
+    void refreshParts(const QString &indexPath, Hash hash, const QString &path, std::optional<NovusFileType> guessedFileType);
+    void loadPart(physis_Buffer file, const QFileInfo &info, std::optional<NovusFileType> guessedFileType);
 
     QList<QString> m_navigationStack;
     qsizetype m_navigationPointer = 0;

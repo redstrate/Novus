@@ -9,7 +9,7 @@
 
 #include <physis.hpp>
 
-enum class FileType {
+enum class NovusFileType {
     Unknown,
     ExcelList,
     ExcelHeader,
@@ -59,11 +59,11 @@ enum class FileType {
 class NOVUSCOMMON_EXPORT FileTypes
 {
 public:
-    static FileType getFileType(const QString &extension);
+    static NovusFileType getFileType(const QString &extension);
 
-    static QString getFiletypeName(FileType fileType);
-    static QString getFiletypeIcon(FileType fileType);
-    static QString printDebugInformation(FileType fileType, Platform platform, physis_Buffer buffer);
-    static FileType guessFileType(physis_Buffer buffer);
-    static bool isDebugInformationApplicable(FileType fileType);
+    static QString getFiletypeName(NovusFileType fileType);
+    static QString getFiletypeIcon(NovusFileType fileType);
+    static QString printDebugInformation(NovusFileType fileType, Platform platform, physis_Buffer buffer);
+    static NovusFileType guessFileType(physis_Buffer buffer);
+    static bool isDebugInformationApplicable(NovusFileType fileType);
 };

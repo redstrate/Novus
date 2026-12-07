@@ -40,6 +40,7 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
             const auto indexEntries = physis_index_parse(m_cache.platform(), pathStd.c_str());
             for (uint32_t i = 0; i < indexEntries.num_hashes; i++) {
                 const auto hash = indexEntries.hashes[i];
+                const auto data = indexEntries.data[i];
                 switch (hash.tag) {
                 case Hash::Tag::SplitPath: {
                     const auto completeHash =
@@ -58,7 +59,7 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                     if (m_database.knowsFile(completeHash)) {
                         name = m_database.getFilename(completeHash);
                     }
-                    addFile(m_knownDirHashes.value(hash.split_path.path), completeHash, name, hash.split_path.name, hash, info.filePath());
+                    addFile(m_knownDirHashes.value(hash.split_path.path), completeHash, name, hash.split_path.name, hash, info.filePath(), data);
                 } break;
                 case Hash::Tag::FullPath:
                     if (m_database.knowsPath(hash.full_path._0)) {
@@ -77,13 +78,14 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
                                     filename,
                                     physis_generate_partial_hash(filename.toStdString().c_str()),
                                     hash,
-                                    info.filePath());
+                                    info.filePath(),
+                                    data);
                         } else {
                             Q_UNREACHABLE(); // root files don't exist in FFXIV
                         }
                     } else {
                         // Parent it to the dat file so it's not a mess
-                        addFile(m_knownDirHashes.value(categoryHash), hash.full_path._0, {}, 0, hash, info.filePath());
+                        addFile(m_knownDirHashes.value(categoryHash), hash.full_path._0, {}, 0, hash, info.filePath(), data);
                     }
                 }
             }
@@ -184,6 +186,9 @@ QVariant FileTreeModel::data(const QModelIndex &index, const int role) const
     if (role == IndexPathRole) {
         return item->indexPath;
     }
+    if (role == GuessedFileTypeRole) {
+        return QVariant::fromValue(item->guessedFileType);
+    }
     if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
         if (item->type == TreeType::Folder) {
             if (item->name.isEmpty()) {
@@ -195,14 +200,26 @@ QVariant FileTreeModel::data(const QModelIndex &index, const int role) const
             if (item->name.isEmpty()) {
                 // We want to do this lazily, for obvious reasons (some files could be expensive to load)
                 if (!item->triedToGuess) {
-                    const auto file = physis_sqpack_read_from_hash(&m_cache.resource(), item->indexPath.toStdString().c_str(), item->originalHash);
-                    item->isEmpty = file.size == 0;
-                    if (file.size > 0) {
-                        item->guessedFileType = FileTypes::guessFileType(file);
-                        physis_free_file(&file);
-                    }
-
                     item->triedToGuess = true;
+
+                    switch (physis_sqpack_peek(&m_cache.resource(), item->indexPath.toStdString().c_str(), item->data.data_file_id, item->data.offset)) {
+                    case FileType::Empty:
+                        break;
+                    case FileType::Standard: {
+                        const auto file = physis_sqpack_read_from_hash(&m_cache.resource(), item->indexPath.toStdString().c_str(), item->originalHash);
+                        item->isEmpty = file.size == 0;
+                        if (file.size > 0) {
+                            item->guessedFileType = FileTypes::guessFileType(file);
+                            physis_free_file(&file);
+                        }
+                    } break;
+                    case FileType::Model:
+                        item->guessedFileType = NovusFileType::Model;
+                        break;
+                    case FileType::Texture:
+                        item->guessedFileType = NovusFileType::Texture;
+                        break;
+                    }
                 }
 
                 if (const auto fileType = item->guessedFileType) {
@@ -221,7 +238,7 @@ QVariant FileTreeModel::data(const QModelIndex &index, const int role) const
         }
         if (item->type == TreeType::File) {
             const QFileInfo info(item->name);
-            const FileType type = FileTypes::getFileType(info.completeSuffix());
+            const NovusFileType type = FileTypes::getFileType(info.completeSuffix());
 
             return QIcon::fromTheme(FileTypes::getFiletypeIcon(type));
         }
@@ -285,7 +302,8 @@ void FileTreeModel::addFile(TreeInformation *parentItem,
                             const QString &realName,
                             const uint32_t nameHash,
                             const Hash originalHash,
-                            const QString &indexPath) const
+                            const QString &indexPath,
+                            const FileEntryData data) const
 {
     if (realName.isEmpty() && !m_showUnknown) {
         return;
@@ -311,6 +329,7 @@ void FileTreeModel::addFile(TreeInformation *parentItem,
     fileItem->originalHash = originalHash;
     fileItem->indexPath = indexPath;
     fileItem->nameHash = nameHash;
+    fileItem->data = data;
 
     parentItem->children.push_back(fileItem);
 }

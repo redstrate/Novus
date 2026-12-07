@@ -95,8 +95,9 @@ FileTreeWindow::FileTreeWindow(HashDatabase &database, const QString &gamePath, 
             const auto path = m_searchModel->data(item, FileTreeModel::CustomRoles::PathRole).toString();
             const auto indexPath = m_searchModel->data(item, FileTreeModel::CustomRoles::IndexPathRole).toString();
             const auto hash = m_searchModel->data(item, FileTreeModel::CustomRoles::HashRole).value<Hash>();
+            const auto guessedFileType = m_searchModel->data(item, FileTreeModel::CustomRoles::GuessedFileTypeRole).value<std::optional<NovusFileType>>();
 
-            Q_EMIT pathSelected(indexPath, hash, path);
+            Q_EMIT pathSelected(indexPath, hash, path, guessedFileType);
         }
     });
 

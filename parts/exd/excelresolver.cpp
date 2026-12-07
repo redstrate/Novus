@@ -83,6 +83,10 @@ CachingExcelResolver::resolveRow(const QStringList &sheetNames, const uint32_t r
 
 physis_Field *CachingExcelResolver::translateSchemaColumn(const QString &sheetName, physis_ExcelRow const *row, const uint32_t column)
 {
+    if (!row->columns) {
+        return nullptr;
+    }
+
     const auto exh = getCachedEXH(sheetName);
     Q_ASSERT(exh.p_ptr);
 

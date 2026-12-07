@@ -83,10 +83,13 @@ MainWindow::MainWindow(const QString &gamePath, const physis_SqPackResource data
             }
         }
     });
-    connect(m_tree, &FileTreeWindow::pathSelected, this, [this](const QString &indexPath, const Hash hash, const QString &path) {
-        m_currentPath = path;
-        refreshParts(indexPath, hash, path);
-    });
+    connect(m_tree,
+            &FileTreeWindow::pathSelected,
+            this,
+            [this](const QString &indexPath, const Hash hash, const QString &path, std::optional<NovusFileType> guessedFileType) {
+                m_currentPath = path;
+                refreshParts(indexPath, hash, path, guessedFileType);
+            });
     dummyWidget->addWidget(m_tree);
 
     const auto partLayout = new QVBoxLayout();
@@ -176,7 +179,7 @@ void MainWindow::forward()
     updateNavigationActions();
 }
 
-void MainWindow::refreshParts(const QString &indexPath, Hash hash, const QString &path)
+void MainWindow::refreshParts(const QString &indexPath, const Hash hash, const QString &path, std::optional<NovusFileType> guessedFileType)
 {
     const std::string pathStd = path.toStdString();
     if (indexPath.isEmpty()) {
@@ -207,10 +210,10 @@ void MainWindow::refreshParts(const QString &indexPath, Hash hash, const QString
         file = m_cache.read(path);
     }
 
-    loadPart(file, info);
+    loadPart(file, info, guessedFileType);
 }
 
-void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
+void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info, std::optional<NovusFileType> guessedFileType)
 {
     for (auto i = 0; i < m_partHolder->count(); i++) {
         delete m_partHolder->widget(i);
@@ -220,9 +223,14 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
     m_urlEdit->setText(info.filePath());
     setPlainCaption(info.fileName());
 
-    FileType type = FileTypes::getFileType(info.completeSuffix());
+    NovusFileType type;
+    if (guessedFileType.has_value()) {
+        type = guessedFileType.value();
+    } else {
+        type = FileTypes::getFileType(info.completeSuffix());
+    }
     // Try to guess from magic as a fallback
-    if (type == FileType::Unknown) {
+    if (type == NovusFileType::Unknown) {
         type = FileTypes::guessFileType(file);
     }
 
@@ -239,11 +247,10 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
             m_fileActions->setVisible(true);
         };
 
-        // Texture files are weird as they don't have an explicit magic, so we basically resort to brute-forcing them for now.
-        if (type == FileType::Unknown || type == FileType::Texture) {
+        if (type == NovusFileType::Texture) {
             const auto texWidget = new TexPart();
             if (texWidget->loadTex(m_cache.platform(), file)) {
-                type = FileType::Texture;
+                type = NovusFileType::Texture;
                 addTab(texWidget);
 
                 m_fileActionsMenu->addAction(texWidget->saveImageAction());
@@ -252,20 +259,19 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
             }
         }
 
-        // Ditto for material files
-        if (type == FileType::Unknown || type == FileType::Material) {
+        // Material files need to be brute-forced
+        if (type == NovusFileType::Unknown || type == NovusFileType::Material) {
             auto mtrl = physis_material_parse(m_cache.platform(), file);
             if (mtrl.shpk_name) {
                 const auto mtrlWidget = new MtrlPart(m_cache);
                 mtrlWidget->load(mtrl);
 
-                type = FileType::Material;
+                type = NovusFileType::Material;
                 addTab(mtrlWidget);
             }
         }
 
-        // ... and model files!
-        if (type == FileType::Unknown || type == FileType::Model) {
+        if (type == NovusFileType::Model) {
             auto mdl = physis_mdl_parse(m_cache.platform(), file);
             if (mdl.p_ptr) {
                 Transformation transformation{};
@@ -281,7 +287,7 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
                 mdlWidget->addThreePointLighting();
                 mdlWidget->addModel(mdl, false, transformation, QStringLiteral("mdl"), materials);
 
-                type = FileType::Model;
+                type = NovusFileType::Model;
                 addTab(mdlWidget);
 
                 const auto importAction = m_fileActionsMenu->addAction(QStringLiteral("Import glTF"));
@@ -325,13 +331,13 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
         }
 
         switch (type) {
-        case FileType::ExcelList: {
+        case NovusFileType::ExcelList: {
             const auto exlWidget = new EXLPart();
             exlWidget->load(m_cache.platform(), file);
 
             addTab(exlWidget);
         } break;
-        case FileType::ExcelHeader: {
+        case NovusFileType::ExcelHeader: {
             const auto exdWidget = new EXDPart(m_cache, m_excelResolver);
             exdWidget->setReadOnly(true); // Editing here isn't supported yet
             exdWidget->loadSheet(info.filePath().remove(QStringLiteral(".exh")).remove(QStringLiteral("exd/")), file);
@@ -340,7 +346,7 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
             m_fileActionsMenu->addAction(exdWidget->selectLanguageAction());
             m_fileActionsMenu->addAction(exdWidget->saveCsvAction());
         } break;
-        case FileType::ExcelData: {
+        case NovusFileType::ExcelData: {
             const auto exdLayout = new QVBoxLayout();
 
             const auto helpLabel = new QLabel(i18n("Excel data files cannot be viewed standalone, select the EXH file instead."));
@@ -362,68 +368,68 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
 
             addTab(exdWidget);
         } break;
-        case FileType::ShaderPackage: {
+        case NovusFileType::ShaderPackage: {
             const auto shpkWidget = new SHPKPart();
             shpkWidget->load(m_cache.platform(), file);
             addTab(shpkWidget);
         } break;
-        case FileType::CharaMakeParams: {
+        case NovusFileType::CharaMakeParams: {
             const auto cmpWidget = new CmpPart();
             cmpWidget->load(m_cache.platform(), file);
             addTab(cmpWidget);
         } break;
-        case FileType::Skeleton: {
+        case NovusFileType::Skeleton: {
             const auto sklbWidget = new SklbPart();
             sklbWidget->load(physis_skeleton_parse(m_cache.platform(), file));
             addTab(sklbWidget);
         } break;
-        case FileType::Dictionary: {
+        case NovusFileType::Dictionary: {
             const auto dicWidget = new DicPart();
             dicWidget->load(m_cache.platform(), file);
             addTab(dicWidget);
         } break;
-        case FileType::LuaBytecode: {
+        case NovusFileType::LuaBytecode: {
             const auto luabWidget = new LuabPart();
             luabWidget->load(file);
             addTab(luabWidget);
         } break;
-        case FileType::HardwareCursor: {
+        case NovusFileType::HardwareCursor: {
             const auto texWidget = new TexPart();
             texWidget->loadHwc(m_cache.platform(), file);
             addTab(texWidget);
 
             m_fileActionsMenu->addAction(texWidget->saveImageAction());
         } break;
-        case FileType::SharedGroup: {
+        case NovusFileType::SharedGroup: {
             const auto scenePart = new ScenePart(m_cache);
             scenePart->loadSgb(file);
             Q_EMIT scenePart->sceneState()->mapLoaded();
             addTab(scenePart);
         } break;
-        case FileType::TimelineMotion: {
+        case NovusFileType::TimelineMotion: {
             const auto tmbPart = new TmbPart();
             tmbPart->load(m_cache.platform(), file);
             addTab(tmbPart);
         } break;
-        case FileType::Shader: {
+        case NovusFileType::Shader: {
             const auto shcdPart = new SHCDPart();
             shcdPart->load(m_cache.platform(), file);
             addTab(shcdPart);
         } break;
-        case FileType::LayerVariableBinary: {
+        case NovusFileType::LayerVariableBinary: {
             const auto scenePart = new ScenePart(m_cache);
             scenePart->loadLvb(file);
             Q_EMIT scenePart->sceneState()->mapLoaded();
             addTab(scenePart);
         } break;
-        case FileType::Png: {
+        case NovusFileType::Png: {
             const auto texWidget = new TexPart();
             texWidget->loadPng(file);
             addTab(texWidget);
 
             m_fileActionsMenu->addAction(texWidget->saveImageAction());
         } break;
-        case FileType::AnimatedVisualEffect: {
+        case NovusFileType::AnimatedVisualEffect: {
             const auto avfx = physis_avfx_parse(m_cache.platform(), file);
 
             Transformation transformation{};
@@ -436,12 +442,12 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
             mdlWidget->addVfx(avfx, transformation, QStringLiteral("vfx"));
             addTab(mdlWidget);
         } break;
-        case FileType::SoundCompressedData: {
+        case NovusFileType::SoundCompressedData: {
             const auto scdWidget = new ScdPart();
             scdWidget->load(m_cache.platform(), file);
             addTab(scdWidget);
         } break;
-        case FileType::CutsceneBinary: {
+        case NovusFileType::CutsceneBinary: {
             const auto cutbWidget = new CutbPart(m_cache);
             cutbWidget->load(m_cache.platform(), file);
             addTab(cutbWidget);
@@ -587,6 +593,7 @@ void MainWindow::setupActions()
                 m_database.addFolder(foldername);
             }
             m_database.addFile(filename);
+            m_database.addFile(path);
             m_tree->refreshModel();
         }
     });
@@ -634,7 +641,7 @@ void MainWindow::setupActions()
     connect(openLooseAction, &QAction::triggered, this, [this] {
         const auto fileName = getOpenFileName(this, QStringLiteral("DataExplorerLooseFile"), i18n("Open Loose File"), {}, i18n("All Files (*)"));
         if (!fileName.isEmpty()) {
-            loadPart(physis_read_file(fileName.toStdString().c_str()), QFileInfo(fileName));
+            loadPart(physis_read_file(fileName.toStdString().c_str()), QFileInfo(fileName), std::nullopt);
         }
     });
     actionCollection()->addAction(QStringLiteral("open_loose"), openLooseAction);

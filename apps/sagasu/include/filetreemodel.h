@@ -24,9 +24,10 @@ struct TreeInformation {
     uint32_t hash = 0;
     Hash originalHash;
     QString indexPath;
+    FileEntryData data;
 
     // for unknown file guesswork
-    std::optional<FileType> guessedFileType;
+    std::optional<NovusFileType> guessedFileType;
     bool triedToGuess = false;
     bool isEmpty = false;
 
@@ -53,6 +54,7 @@ public:
         IsFolderRole,
         HashRole,
         IndexPathRole,
+        GuessedFileTypeRole,
     };
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -71,8 +73,13 @@ private:
     TreeInformation *m_rootItem = nullptr;
 
     void addKnownFolder(const QString &string);
-    void
-    addFile(TreeInformation *parentItem, uint32_t filenameHash, const QString &realName, uint32_t nameHash, Hash originalHash, const QString &indexPath) const;
+    void addFile(TreeInformation *parentItem,
+                 uint32_t filenameHash,
+                 const QString &realName,
+                 uint32_t nameHash,
+                 Hash originalHash,
+                 const QString &indexPath,
+                 FileEntryData data) const;
     void addUnknownFolder(TreeInformation *parentItem, uint32_t filenameHash);
 
     QHash<uint32_t, TreeInformation *> m_knownDirHashes;

@@ -139,7 +139,7 @@ QVariant DiffTreeModel::data(const QModelIndex &index, const int role) const
         }
         if (item->type == TreeType::File) {
             const QFileInfo info(item->name);
-            const FileType type = FileTypes::getFileType(info.completeSuffix());
+            const NovusFileType type = FileTypes::getFileType(info.completeSuffix());
 
             return QIcon::fromTheme(FileTypes::getFiletypeIcon(type));
         }

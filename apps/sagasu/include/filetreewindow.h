@@ -28,7 +28,7 @@ public:
 
 Q_SIGNALS:
     void extractFile(const QString &path, const QString &indexPath, Hash hash);
-    void pathSelected(const QString &indexPath, Hash hash, const QString &path);
+    void pathSelected(const QString &indexPath, Hash hash, const QString &path, std::optional<NovusFileType> guessedFileType);
 
 private:
     FileCache &m_cache;

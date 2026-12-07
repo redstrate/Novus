@@ -70,6 +70,19 @@ void HashDatabase::addFile(const QString &file)
     query.exec();
 
     m_fileHashes[hash] = filename;
+
+    const std::string pathStd = file.toStdString();
+    const auto pathHash = physis_generate_partial_hash(pathStd.c_str());
+
+    QSqlQuery query2;
+    query2.prepare(
+        QStringLiteral("REPLACE INTO path_hashes (hash, path) "
+                       "VALUES (?, ?)"));
+    query2.addBindValue(pathHash);
+    query2.addBindValue(file);
+    query2.exec();
+
+    m_pathHashes[hash] = file;
 }
 
 bool HashDatabase::knowsFile(const uint32_t i) const

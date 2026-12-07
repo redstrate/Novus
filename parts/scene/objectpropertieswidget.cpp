@@ -363,7 +363,7 @@ void ObjectPropertiesWidget::refreshActionData(const ScnSGActionControllerDescri
 
 void ObjectPropertiesWidget::refreshLgbData(const QString &path)
 {
-    const auto section = new CollapseSection(FileTypes::getFiletypeName(FileType::LayerGroupBinary));
+    const auto section = new CollapseSection(FileTypes::getFiletypeName(NovusFileType::LayerGroupBinary));
     m_layout->addWidget(section);
     m_sections.push_back(section);
 
@@ -378,7 +378,7 @@ void ObjectPropertiesWidget::refreshLgbData(const QString &path)
 
 void ObjectPropertiesWidget::refreshTeraData(const QString &path)
 {
-    const auto section = new CollapseSection(FileTypes::getFiletypeName(FileType::Terrain));
+    const auto section = new CollapseSection(FileTypes::getFiletypeName(NovusFileType::Terrain));
     m_layout->addWidget(section);
     m_sections.push_back(section);
 
@@ -532,7 +532,7 @@ void ObjectPropertiesWidget::refreshEnvSpaceData(physis_ScnEnvSpace &envSpace)
 
 void ObjectPropertiesWidget::refreshLcbData(const QString &lcb)
 {
-    const auto section = new CollapseSection(FileTypes::getFiletypeName(FileType::LightClippingBinary));
+    const auto section = new CollapseSection(FileTypes::getFiletypeName(NovusFileType::LightClippingBinary));
     m_layout->addWidget(section);
     m_sections.push_back(section);
 
@@ -548,7 +548,7 @@ void ObjectPropertiesWidget::refreshLcbData(const QString &lcb)
 
 void ObjectPropertiesWidget::refreshSvbData(const QString &svb)
 {
-    const auto section = new CollapseSection(FileTypes::getFiletypeName(FileType::SkyVisibilityBinary));
+    const auto section = new CollapseSection(FileTypes::getFiletypeName(NovusFileType::SkyVisibilityBinary));
     m_layout->addWidget(section);
     m_sections.push_back(section);
 

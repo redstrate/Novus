@@ -152,17 +152,19 @@ void MtrlPart::rebuild() const
         const auto layout = new QFormLayout();
         groupBox->setLayout(layout);
 
-        const auto file = m_cache.read(QString::fromUtf8(m_material.textures[sampler.texture_index]));
+        if (sampler.texture_index < m_material.num_textures) {
+            const auto file = m_cache.read(QString::fromUtf8(m_material.textures[sampler.texture_index]));
 
-        const auto texWidget = new TexPart();
-        texWidget->setMaximumHeight(50); // We don't need to see the textures at their full-size here
-        Q_UNUSED(texWidget->loadTex(m_cache.platform(), file));
-        layout->addWidget(texWidget);
+            const auto texWidget = new TexPart();
+            texWidget->setMaximumHeight(50); // We don't need to see the textures at their full-size here
+            Q_UNUSED(texWidget->loadTex(m_cache.platform(), file));
+            layout->addWidget(texWidget);
 
-        const auto texturePath = new PathEdit();
-        texturePath->setPath(QString::fromStdString(m_material.textures[sampler.texture_index]));
-        texturePath->setReadOnly(true);
-        layout->addRow(i18n("Path:"), texturePath);
+            const auto texturePath = new PathEdit();
+            texturePath->setPath(QString::fromStdString(m_material.textures[sampler.texture_index]));
+            texturePath->setReadOnly(true);
+            layout->addRow(i18n("Path:"), texturePath);
+        }
     }
 
     while ((child = m_constantsLayout->takeAt(0)) != nullptr) {

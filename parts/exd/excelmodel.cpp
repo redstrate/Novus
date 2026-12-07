@@ -374,7 +374,7 @@ QVariant ExcelModel::displayForColumn(const Schema &schema, const uint32_t row, 
             const Schema schema(Schema::getPath(sheetName));
 
             if (const auto displayFieldIndex = schema.displayFieldIndex()) {
-                if (const auto field = m_resolver->translateSchemaColumn(sheetName, &row.row(), *displayFieldIndex)) {
+                if (const auto field = m_resolver->translateSchemaColumn(sheetName, &row.row(), *displayFieldIndex); field != nullptr) {
                     return displayForColumn(schema, 0, *displayFieldIndex, *field); // TODO: row being 0 is wrong here OFC
                 }
                 qWarning() << "Could not fetch displayField! This is a bug in Novus.";

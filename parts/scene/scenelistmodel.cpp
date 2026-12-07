@@ -380,7 +380,7 @@ void SceneListModel::processScene(SceneTreeInformation *parentNode, ObjectScene 
         const auto terrainItem = new SceneTreeInformation();
         terrainItem->type = TreeType::TeraFile;
         terrainItem->parent = parentNode;
-        terrainItem->name = FileTypes::getFiletypeName(FileType::Terrain);
+        terrainItem->name = FileTypes::getFiletypeName(NovusFileType::Terrain);
         terrainItem->row = parentNode->children.size();
         terrainItem->data = scene.terrainPath;
         parentNode->children.push_back(terrainItem);

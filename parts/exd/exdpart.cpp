@@ -402,6 +402,7 @@ EXDPart::~EXDPart()
 void EXDPart::loadSheet(const QString &name, const physis_Buffer buffer)
 {
     if (buffer.size == 0) {
+        qWarning() << name << "is empty";
         return;
     }
 
@@ -627,6 +628,8 @@ void EXDPart::loadTables()
 
     physis_sqpack_free_excel_sheet(&m_sheet); // Free existing
     m_sheet = m_cache.readExcelSheet(m_name, &m_exh, getSuitableLanguage(m_exh));
+
+    qWarning() << m_sheet.page_count;
 
     for (uint32_t i = 0; i < m_sheet.page_count; i++) {
         const auto tableWidget = new ExcelTableView();
