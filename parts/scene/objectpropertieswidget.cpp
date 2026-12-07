@@ -202,6 +202,12 @@ void ObjectPropertiesWidget::refreshObjectData(physis_InstanceObject &object)
     case physis_LayerEntry::Tag::Weapon:
         addWeaponSection(object.data.weapon._0);
         break;
+    case physis_LayerEntry::Tag::CloudRange:
+        addCloudRangeSection(object.data.cloud_range._0);
+        break;
+    case physis_LayerEntry::Tag::PositionMarker:
+        addPositionMarkerSection(object.data.position_marker._0);
+        break;
     default:
         break;
     }
@@ -588,6 +594,12 @@ void ObjectPropertiesWidget::addCommonSection(physis_InstanceObject &object)
     nameEdit->setText(QString::fromStdString(object.name));
     nameEdit->setReadOnly(true);
     layout->addRow(i18n("Name"), nameEdit);
+
+    const auto centerOnButton = new QPushButton(i18n("Center On"));
+    connect(centerOnButton, &QPushButton::clicked, this, [this, object] {
+        Q_EMIT m_appState->centerOn(glm::make_vec3(object.transform.translation));
+    });
+    layout->addWidget(centerOnButton);
 }
 
 void ObjectPropertiesWidget::addBgPartSection(physis_BgPartInstanceObject &bg)
@@ -1585,6 +1597,63 @@ void ObjectPropertiesWidget::addWeaponSection(physis_WeaponInstanceObject &weapo
     const auto visibleEdit = new BoolEdit();
     visibleEdit->setValue(weapon.visible);
     layout->addRow(i18n("Visible"), visibleEdit);
+}
+
+void ObjectPropertiesWidget::addCloudRangeSection(physis_CloudRangeInstanceObject &cloudRange)
+{
+    addRangeSection(cloudRange.parent_data);
+
+    const auto section = new CollapseSection(i18n("Cloud Range"));
+    m_layout->addWidget(section);
+    m_sections.push_back(section);
+
+    const auto layout = new QFormLayout();
+    layout->setContentsMargins({0, 0, 0, 0});
+    section->setLayout(layout);
+
+    const auto unk1Edit = new UIntEdit(cloudRange.unk1, this);
+    layout->addRow(i18n("Unk1"), unk1Edit);
+
+    const auto unk2Edit = new FloatEdit();
+    unk2Edit->setValue(cloudRange.unk2);
+    layout->addRow(i18n("Unk2"), unk2Edit);
+
+    const auto unk3Edit = new FloatEdit();
+    unk3Edit->setValue(cloudRange.unk3);
+    layout->addRow(i18n("Unk3"), unk3Edit);
+
+    const auto unk4Edit = new FloatEdit();
+    unk4Edit->setValue(cloudRange.unk4);
+    layout->addRow(i18n("Unk4"), unk4Edit);
+
+    const auto unk5Edit = new FloatEdit();
+    unk5Edit->setValue(cloudRange.unk5);
+    layout->addRow(i18n("Unk5"), unk5Edit);
+}
+
+void ObjectPropertiesWidget::addPositionMarkerSection(physis_PositionMarkerInstanceObject &positionMarker)
+{
+    const auto section = new CollapseSection(i18n("Position Marker"));
+    m_layout->addWidget(section);
+    m_sections.push_back(section);
+
+    const auto layout = new QFormLayout();
+    layout->setContentsMargins({0, 0, 0, 0});
+    section->setLayout(layout);
+
+    const auto typeEdit = new EnumEdit<PositionMarkerType>();
+    typeEdit->setValue(positionMarker.position_marker_type);
+    layout->addRow(i18n("Type"), typeEdit);
+
+    const auto japaneseCommentEdit = new QLineEdit();
+    japaneseCommentEdit->setText(QString::fromStdString(positionMarker.comment_japanese));
+    japaneseCommentEdit->setReadOnly(true);
+    layout->addRow(i18n("JP Comment"), japaneseCommentEdit);
+
+    const auto englishCommentEdit = new QLineEdit();
+    englishCommentEdit->setText(QString::fromStdString(positionMarker.comment_english));
+    englishCommentEdit->setReadOnly(true);
+    layout->addRow(i18n("EN Comment"), englishCommentEdit);
 }
 
 #include "moc_objectpropertieswidget.cpp"

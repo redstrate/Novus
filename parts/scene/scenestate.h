@@ -186,6 +186,7 @@ Q_SIGNALS:
     void visibleTerrainPlatesChanged();
     void selectionChanged();
     void selectObject(uint32_t objectId);
+    void centerOn(glm::vec3 position);
 
 private:
     void processLongestAnimationTime(const ObjectScene &scene);

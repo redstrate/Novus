@@ -5,6 +5,8 @@
 
 #include <QScrollArea>
 
+struct physis_PositionMarkerInstanceObject;
+struct physis_CloudRangeInstanceObject;
 struct physis_WeaponInstanceObject;
 struct physis_FateRangeInstanceObject;
 struct physis_ScnEnvSpace;
@@ -116,6 +118,8 @@ private:
     void addFateRangeSection(physis_FateRangeInstanceObject &fateRange);
     void addSphereCastRangeSection();
     void addWeaponSection(physis_WeaponInstanceObject &weapon);
+    void addCloudRangeSection(physis_CloudRangeInstanceObject &cloudRange);
+    void addPositionMarkerSection(physis_PositionMarkerInstanceObject &positionMarker);
 
     SceneState *m_appState = nullptr;
     QVBoxLayout *m_layout = nullptr;

@@ -131,6 +131,7 @@ ScenePart::ScenePart(FileCache &cache, QWidget *parent)
         },
         Qt::SingleShotConnection);
     connect(m_appState, &SceneState::selectObject, this, &ScenePart::selectObject);
+    connect(m_appState, &SceneState::centerOn, mapView(), &MapView::centerOn);
 }
 
 ScenePart::~ScenePart()
