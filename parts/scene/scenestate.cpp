@@ -197,7 +197,6 @@ void SceneState::load(FileCache &cache, const physis_ScnSection &section, const 
     for (uint32_t i = 0; i < section.layer_sets.layer_set_count; i++) {
         if (section.layer_sets.layer_sets[i].territory_type_id == territoryTypeHint
             && section.layer_sets.layer_sets[i].content_finder_condition_id == contentFinderConditionHint) {
-            qInfo() << "Choosing layer set" << section.layer_sets.layer_sets[i].id << "because it matched our criteria!";
             idealLayerSet = section.layer_sets.layer_sets[i].id;
             break;
         }
@@ -207,7 +206,6 @@ void SceneState::load(FileCache &cache, const physis_ScnSection &section, const 
     if (!idealLayerSet) {
         for (uint32_t i = 0; i < section.layer_sets.layer_set_count; i++) {
             if (section.layer_sets.layer_sets[i].territory_type_id == territoryTypeHint) {
-                qInfo() << "Choosing layer set" << section.layer_sets.layer_sets[i].id << "because it matched a limited set of our criteria!";
                 idealLayerSet = section.layer_sets.layer_sets[i].id;
                 break;
             }

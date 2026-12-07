@@ -16,12 +16,12 @@ void importModel(physis_MDL &existingModel, const QString &filename)
 
     tinygltf::TinyGLTF loader;
     if (!loader.LoadBinaryFromFile(&model, &error, &warning, filename.toStdString())) {
-        qInfo() << "Error when loading glTF model:" << error;
+        qWarning() << "Error when loading glTF model:" << error;
         return;
     }
 
     if (!warning.empty()) {
-        qInfo() << "Warnings when loading glTF model:" << warning;
+        qWarning() << "Warnings when loading glTF model:" << warning;
     }
 
     struct ProcessedSubMesh {
@@ -60,12 +60,9 @@ void importModel(physis_MDL &existingModel, const QString &filename)
     std::vector<Shape> shapes;
 
     for (const auto &node : model.nodes) {
-        qInfo() << "Importing" << node.name;
-
         const QStringList parts = QString::fromStdString(node.name).split(QLatin1Char(' '));
 
         if (parts.length() < 2) {
-            qInfo() << "- Skipping because of name!";
             continue;
         }
 
@@ -75,13 +72,9 @@ void importModel(physis_MDL &existingModel, const QString &filename)
         const uint32_t partNumber = lodPartNumber[0].toInt();
         const uint32_t submeshNumber = lodPartNumber[1].toInt();
 
-        qInfo() << "- Part:" << partNumber;
-        qInfo() << "- Submesh:" << submeshNumber;
-
         // Detect if it's a mesh node
         if (node.mesh >= 0) {
             if (partNumber >= existingModel.lods[lodNumber].num_parts) {
-                qInfo() << "- Skipping because of missing part...";
                 continue;
             }
 
@@ -119,8 +112,6 @@ void importModel(physis_MDL &existingModel, const QString &filename)
             const auto &indexAccessor = model.accessors[primitive.indices];
             const auto &indexView = model.bufferViews[indexAccessor.bufferView];
             const auto &indexBuffer = model.buffers[indexView.buffer];
-
-            qInfo() << "- Importing mesh of" << positionAccessor.count << "vertices and" << indexAccessor.count << "indices.";
 
             auto indexData = reinterpret_cast<const uint16_t *>(indexBuffer.data.data() + indexView.byteOffset + indexAccessor.byteOffset);
             for (size_t k = 0; k < indexAccessor.count; k++) {
@@ -218,7 +209,6 @@ void importModel(physis_MDL &existingModel, const QString &filename)
 
                 for (size_t i = 0; i < shapeTargets.size(); i++) {
                     const auto shapeTargetName = shapeTargetNames[i].Get<std::string>();
-                    qInfo() << "- Importing shape" << shapeTargetName << "for" << partNumber << submeshNumber;
 
                     Shape *targetShape;
                     if (auto it = std::ranges::find_if(shapes,
@@ -305,8 +295,6 @@ void importModel(physis_MDL &existingModel, const QString &filename)
 
             ProcessedSubMesh &processedSubMesh = processedPart->subMeshes.emplace_back();
             processedSubMesh.subMeshIndex = submeshNumber;
-
-            qInfo() << "- Importing mesh as empty!";
         }
     }
 
@@ -357,15 +345,11 @@ void importModel(physis_MDL &existingModel, const QString &filename)
 
     physis_mdl_remove_shape_meshes(&existingModel);
 
-    int i = 0;
     for (auto &shape : shapes) {
-        qInfo() << "Adding shape mesh" << shape.name;
-
         std::ranges::sort(shape.meshes, [](const ShapeMesh &a, const ShapeMesh &b) {
             return a.affected_part < b.affected_part;
         });
 
-        int j = 0;
         for (auto &shapeMesh : shape.meshes) {
             std::ranges::sort(shapeMesh.submeshes, [](const ShapeSubmesh &a, const ShapeSubmesh &b) {
                 return a.affected_submesh < b.affected_submesh;
@@ -398,10 +382,6 @@ void importModel(physis_MDL &existingModel, const QString &filename)
                                       shapeMesh.affected_part, // affected part (will be translated to mesh index on the physis side)
                                       combinedValues.size(),
                                       combinedValues.data());*/
-            j++;
         }
-        i++;
     }
-
-    qInfo() << "Successfully imported model!";
 }

@@ -225,8 +225,6 @@ void MainWindow::openMap(const QString &basePath, const int territoryType, const
     m_effectListAction->setEnabled(contentFinderCondition != 0);
 
     if (contentFinderCondition != 0) {
-        qInfo() << "This map contains a duty! CF:" << contentFinderCondition;
-
         const auto buffer = m_cache.read(QStringLiteral("exd/ContentFinderCondition.exh"));
         if (buffer.size > 0) {
             const auto cfcExh = physis_exh_parse(m_cache.platform(), buffer);

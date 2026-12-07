@@ -202,8 +202,6 @@ void ScenePart::save() const
 
     auto &scene = m_appState->rootScene;
     for (const auto &[path, lgb] : scene.lgbFiles) {
-        qInfo() << "Saving LGB" << path;
-
         const QDir targetDir = mods.constFirst().path;
         const QString newPath = targetDir.absoluteFilePath(path);
 

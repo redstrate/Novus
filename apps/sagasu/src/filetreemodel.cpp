@@ -23,8 +23,6 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
     m_rootItem = new TreeInformation();
     m_rootItem->type = TreeType::Root;
 
-    qInfo() << "Reading index files...";
-
     QDirIterator it(QStringLiteral("%1/sqpack").arg(gamePath), QDirIterator::Subdirectories);
     while (it.hasNext()) {
         it.next();
@@ -91,8 +89,6 @@ FileTreeModel::FileTreeModel(HashDatabase &database, const bool showUnknown, con
             }
         }
     }
-
-    qInfo() << "Finished reading!";
 }
 
 int FileTreeModel::rowCount(const QModelIndex &parent) const

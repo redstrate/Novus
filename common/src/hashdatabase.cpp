@@ -56,8 +56,6 @@ void HashDatabase::addFile(const QString &file)
         filename = file.sliced(lastSlash + 1, file.length() - lastSlash - 1);
     }
 
-    qInfo() << "Adding" << filename;
-
     const std::string folderStd = filename.toStdString();
     const auto hash = physis_generate_partial_hash(folderStd.c_str());
 
@@ -175,8 +173,6 @@ void HashDatabase::importFileList(const QByteArray &file)
         });
     }
 
-    qInfo() << "Finished preparing the rows! Now inserting into the database...";
-
     m_db.transaction();
     for (const auto &row : preparedRows) {
         // execBatch is too slow as the QSQLITE doesn't support batch operations
@@ -196,16 +192,12 @@ void HashDatabase::importFileList(const QByteArray &file)
     }
     m_db.commit();
 
-    qInfo() << "Finished database import!";
-
     // reload cache
     cacheDatabase();
 }
 
 void HashDatabase::cacheDatabase()
 {
-    qInfo() << "Caching database...";
-
     m_fileHashes.clear();
     m_folderHashes.clear();
 
@@ -244,8 +236,6 @@ void HashDatabase::cacheDatabase()
             m_pathHashes.insert(query.value(0).toUInt(), query.value(1).toString());
         }
     }
-
-    qInfo() << "Finished caching!";
 }
 
 #include "moc_hashdatabase.cpp"

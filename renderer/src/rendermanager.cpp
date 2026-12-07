@@ -147,8 +147,6 @@ RenderManager::RenderManager(FileCache &cache)
         deviceIndex++;
     }
 
-    qInfo() << "Selecting GPU" << preferredDevice;
-
     m_device->physicalDevice = devices[preferredDevice];
 
     extensionCount = 0;
@@ -307,8 +305,6 @@ RenderManager::RenderManager(FileCache &cache)
     poolCreateInfo.maxSets = 2000;
 
     vkCreateDescriptorPool(m_device->device, &poolCreateInfo, nullptr, &m_device->descriptorPool);
-
-    qInfo() << "Initialized renderer!";
 }
 
 RenderManager::~RenderManager()

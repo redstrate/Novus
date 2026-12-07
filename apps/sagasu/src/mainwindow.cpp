@@ -538,8 +538,6 @@ void MainWindow::setupActions()
         // TODO: Use Qcoro?
         auto reply = m_mgr->get(QNetworkRequest(url));
         connect(reply, &QNetworkReply::finished, this, [this, reply] {
-            qInfo() << "Finished downloading path list!";
-
             const QTemporaryDir tempDir;
 
             QFile file(tempDir.filePath(QStringLiteral("CurrentPathListWithHashes.zip")));
