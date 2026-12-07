@@ -229,239 +229,241 @@ void MainWindow::loadPart(const physis_Buffer file, const QFileInfo &info)
     m_fileActionsMenu->clear();
     m_fileActions->setVisible(false);
 
-    const auto addTab = [this, &type](QWidget *widget) {
-        const QString typeName = FileTypes::getFiletypeName(type);
-        const QString iconName = FileTypes::getFiletypeIcon(type);
+    if (file.size > 0) {
+        const auto addTab = [this, &type](QWidget *widget) {
+            const QString typeName = FileTypes::getFiletypeName(type);
+            const QString iconName = FileTypes::getFiletypeIcon(type);
 
-        m_partHolder->addTab(widget, QIcon::fromTheme(iconName), typeName);
-        m_fileActions->setText(typeName);
-        m_fileActions->setVisible(true);
-    };
+            m_partHolder->addTab(widget, QIcon::fromTheme(iconName), typeName);
+            m_fileActions->setText(typeName);
+            m_fileActions->setVisible(true);
+        };
 
-    // Texture files are weird as they don't have an explicit magic, so we basically resort to brute-forcing them for now.
-    if (type == FileType::Unknown || type == FileType::Texture) {
-        const auto texWidget = new TexPart();
-        if (texWidget->loadTex(m_cache.platform(), file)) {
-            type = FileType::Texture;
+        // Texture files are weird as they don't have an explicit magic, so we basically resort to brute-forcing them for now.
+        if (type == FileType::Unknown || type == FileType::Texture) {
+            const auto texWidget = new TexPart();
+            if (texWidget->loadTex(m_cache.platform(), file)) {
+                type = FileType::Texture;
+                addTab(texWidget);
+
+                m_fileActionsMenu->addAction(texWidget->saveImageAction());
+                m_fileActionsMenu->addAction(texWidget->layerAction());
+                m_fileActionsMenu->addAction(texWidget->levelAction());
+            }
+        }
+
+        // Ditto for material files
+        if (type == FileType::Unknown || type == FileType::Material) {
+            auto mtrl = physis_material_parse(m_cache.platform(), file);
+            if (mtrl.shpk_name) {
+                const auto mtrlWidget = new MtrlPart(m_cache);
+                mtrlWidget->load(mtrl);
+
+                type = FileType::Material;
+                addTab(mtrlWidget);
+            }
+        }
+
+        // ... and model files!
+        if (type == FileType::Unknown || type == FileType::Model) {
+            auto mdl = physis_mdl_parse(m_cache.platform(), file);
+            if (mdl.p_ptr) {
+                Transformation transformation{};
+                transformation.scale[0] = 1;
+                transformation.scale[1] = 1;
+                transformation.scale[2] = 1;
+
+                auto mdlWidget = new MDLPart(m_cache, true, this);
+                std::vector<std::pair<std::string, physis_Material>> materials(mdl.num_material_names);
+                for (uint32_t i = 0; i < mdl.num_material_names; i++) {
+                    materials[i] = {mdl.material_names[i], physis_material_parse(m_cache.platform(), m_cache.read(QString::fromUtf8(mdl.material_names[i])))};
+                }
+                mdlWidget->addThreePointLighting();
+                mdlWidget->addModel(mdl, false, transformation, QStringLiteral("mdl"), materials);
+
+                type = FileType::Model;
+                addTab(mdlWidget);
+
+                const auto importAction = m_fileActionsMenu->addAction(QStringLiteral("Import glTF"));
+                connect(importAction, &QAction::triggered, this, [this, mdlWidget](bool) {
+                    const QString importFileName = getOpenFileName(this,
+                                                                   QStringLiteral("MDLImportGLBFile"),
+                                                                   i18nc("@title:window", "Import Model"),
+                                                                   QDir::homePath(),
+                                                                   i18n("glTF Binary File (*.glb)"));
+                    const QString exportFileName = getSaveFileName(this,
+                                                                   QStringLiteral("MDLSaveGLBMDLFile"),
+                                                                   i18nc("@title:window", "Import Model"),
+                                                                   QDir::homePath(),
+                                                                   i18n("Model file (*.mdl)"));
+                    if (!importFileName.isEmpty() && !exportFileName.isEmpty()) {
+                        auto mdl = mdlWidget->getModel(0).model;
+                        importModel(mdl, importFileName);
+                        const auto buffer = physis_mdl_write(m_cache.platform(), &mdl);
+
+                        QFile file(exportFileName);
+                        if (file.open(QIODevice::WriteOnly)) {
+                            file.write(reinterpret_cast<char *>(buffer.data), buffer.size);
+                        } else {
+                            qFatal() << "Failed to write to" << exportFileName;
+                        }
+                    }
+                });
+
+                const auto exportAction = m_fileActionsMenu->addAction(QStringLiteral("Export glTF"));
+                connect(exportAction, &QAction::triggered, this, [this, mdlWidget](bool) {
+                    const QString fileName = getSaveFileName(this,
+                                                             QStringLiteral("MDLSaveAsGLBFile"),
+                                                             i18nc("@title:window", "Export Model"),
+                                                             QDir::homePath(),
+                                                             i18n("glTF Binary File (*.glb)"));
+                    if (!fileName.isEmpty()) {
+                        mdlWidget->exportModel(fileName);
+                    }
+                });
+            }
+        }
+
+        switch (type) {
+        case FileType::ExcelList: {
+            const auto exlWidget = new EXLPart();
+            exlWidget->load(m_cache.platform(), file);
+
+            addTab(exlWidget);
+        } break;
+        case FileType::ExcelHeader: {
+            const auto exdWidget = new EXDPart(m_cache, m_excelResolver);
+            exdWidget->setReadOnly(true); // Editing here isn't supported yet
+            exdWidget->loadSheet(info.filePath().remove(QStringLiteral(".exh")).remove(QStringLiteral("exd/")), file);
+            addTab(exdWidget);
+
+            m_fileActionsMenu->addAction(exdWidget->selectLanguageAction());
+            m_fileActionsMenu->addAction(exdWidget->saveCsvAction());
+        } break;
+        case FileType::ExcelData: {
+            const auto exdLayout = new QVBoxLayout();
+
+            const auto helpLabel = new QLabel(i18n("Excel data files cannot be viewed standalone, select the EXH file instead."));
+            helpLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
+            exdLayout->addWidget(helpLabel, 0, Qt::AlignHCenter | Qt::AlignBottom);
+
+            const auto goToButton = new QPushButton(i18n("Go to EXH"));
+            goToButton->setIcon(QIcon::fromTheme(QStringLiteral("go-jump-symbolic")));
+            connect(goToButton, &QPushButton::clicked, this, [this, info] {
+                // TODO: this doesn't work for some names!
+                const auto baseName = info.filePath().split(QStringLiteral("_")).constFirst();
+                const auto newName = QStringLiteral("%1.exh").arg(baseName);
+                Q_UNUSED(m_tree->selectPath(newName));
+            });
+            exdLayout->addWidget(goToButton, 0, Qt::AlignHCenter | Qt::AlignTop);
+
+            const auto exdWidget = new QWidget();
+            exdWidget->setLayout(exdLayout);
+
+            addTab(exdWidget);
+        } break;
+        case FileType::ShaderPackage: {
+            const auto shpkWidget = new SHPKPart();
+            shpkWidget->load(m_cache.platform(), file);
+            addTab(shpkWidget);
+        } break;
+        case FileType::CharaMakeParams: {
+            const auto cmpWidget = new CmpPart();
+            cmpWidget->load(m_cache.platform(), file);
+            addTab(cmpWidget);
+        } break;
+        case FileType::Skeleton: {
+            const auto sklbWidget = new SklbPart();
+            sklbWidget->load(physis_skeleton_parse(m_cache.platform(), file));
+            addTab(sklbWidget);
+        } break;
+        case FileType::Dictionary: {
+            const auto dicWidget = new DicPart();
+            dicWidget->load(m_cache.platform(), file);
+            addTab(dicWidget);
+        } break;
+        case FileType::LuaBytecode: {
+            const auto luabWidget = new LuabPart();
+            luabWidget->load(file);
+            addTab(luabWidget);
+        } break;
+        case FileType::HardwareCursor: {
+            const auto texWidget = new TexPart();
+            texWidget->loadHwc(m_cache.platform(), file);
             addTab(texWidget);
 
             m_fileActionsMenu->addAction(texWidget->saveImageAction());
-            m_fileActionsMenu->addAction(texWidget->layerAction());
-            m_fileActionsMenu->addAction(texWidget->levelAction());
-        }
-    }
+        } break;
+        case FileType::SharedGroup: {
+            const auto scenePart = new ScenePart(m_cache);
+            scenePart->loadSgb(file);
+            Q_EMIT scenePart->sceneState()->mapLoaded();
+            addTab(scenePart);
+        } break;
+        case FileType::TimelineMotion: {
+            const auto tmbPart = new TmbPart();
+            tmbPart->load(m_cache.platform(), file);
+            addTab(tmbPart);
+        } break;
+        case FileType::Shader: {
+            const auto shcdPart = new SHCDPart();
+            shcdPart->load(m_cache.platform(), file);
+            addTab(shcdPart);
+        } break;
+        case FileType::LayerVariableBinary: {
+            const auto scenePart = new ScenePart(m_cache);
+            scenePart->loadLvb(file);
+            Q_EMIT scenePart->sceneState()->mapLoaded();
+            addTab(scenePart);
+        } break;
+        case FileType::Png: {
+            const auto texWidget = new TexPart();
+            texWidget->loadPng(file);
+            addTab(texWidget);
 
-    // Ditto for material files
-    if (type == FileType::Unknown || type == FileType::Material) {
-        auto mtrl = physis_material_parse(m_cache.platform(), file);
-        if (mtrl.shpk_name) {
-            const auto mtrlWidget = new MtrlPart(m_cache);
-            mtrlWidget->load(mtrl);
+            m_fileActionsMenu->addAction(texWidget->saveImageAction());
+        } break;
+        case FileType::AnimatedVisualEffect: {
+            const auto avfx = physis_avfx_parse(m_cache.platform(), file);
 
-            type = FileType::Material;
-            addTab(mtrlWidget);
-        }
-    }
-
-    // ... and model files!
-    if (type == FileType::Unknown || type == FileType::Model) {
-        auto mdl = physis_mdl_parse(m_cache.platform(), file);
-        if (mdl.p_ptr) {
             Transformation transformation{};
             transformation.scale[0] = 1;
             transformation.scale[1] = 1;
             transformation.scale[2] = 1;
 
-            auto mdlWidget = new MDLPart(m_cache, true, this);
-            std::vector<std::pair<std::string, physis_Material>> materials(mdl.num_material_names);
-            for (uint32_t i = 0; i < mdl.num_material_names; i++) {
-                materials[i] = {mdl.material_names[i], physis_material_parse(m_cache.platform(), m_cache.read(QString::fromUtf8(mdl.material_names[i])))};
-            }
+            const auto mdlWidget = new MDLPart(m_cache, false, this);
             mdlWidget->addThreePointLighting();
-            mdlWidget->addModel(mdl, false, transformation, QStringLiteral("mdl"), materials);
-
-            type = FileType::Model;
+            mdlWidget->addVfx(avfx, transformation, QStringLiteral("vfx"));
             addTab(mdlWidget);
-
-            const auto importAction = m_fileActionsMenu->addAction(QStringLiteral("Import glTF"));
-            connect(importAction, &QAction::triggered, this, [this, mdlWidget](bool) {
-                const QString importFileName = getOpenFileName(this,
-                                                               QStringLiteral("MDLImportGLBFile"),
-                                                               i18nc("@title:window", "Import Model"),
-                                                               QDir::homePath(),
-                                                               i18n("glTF Binary File (*.glb)"));
-                const QString exportFileName = getSaveFileName(this,
-                                                               QStringLiteral("MDLSaveGLBMDLFile"),
-                                                               i18nc("@title:window", "Import Model"),
-                                                               QDir::homePath(),
-                                                               i18n("Model file (*.mdl)"));
-                if (!importFileName.isEmpty() && !exportFileName.isEmpty()) {
-                    auto mdl = mdlWidget->getModel(0).model;
-                    importModel(mdl, importFileName);
-                    const auto buffer = physis_mdl_write(m_cache.platform(), &mdl);
-
-                    QFile file(exportFileName);
-                    if (file.open(QIODevice::WriteOnly)) {
-                        file.write(reinterpret_cast<char *>(buffer.data), buffer.size);
-                    } else {
-                        qFatal() << "Failed to write to" << exportFileName;
-                    }
-                }
-            });
-
-            const auto exportAction = m_fileActionsMenu->addAction(QStringLiteral("Export glTF"));
-            connect(exportAction, &QAction::triggered, this, [this, mdlWidget](bool) {
-                const QString fileName = getSaveFileName(this,
-                                                         QStringLiteral("MDLSaveAsGLBFile"),
-                                                         i18nc("@title:window", "Export Model"),
-                                                         QDir::homePath(),
-                                                         i18n("glTF Binary File (*.glb)"));
-                if (!fileName.isEmpty()) {
-                    mdlWidget->exportModel(fileName);
-                }
-            });
-        }
-    }
-
-    switch (type) {
-    case FileType::ExcelList: {
-        const auto exlWidget = new EXLPart();
-        exlWidget->load(m_cache.platform(), file);
-
-        addTab(exlWidget);
-    } break;
-    case FileType::ExcelHeader: {
-        const auto exdWidget = new EXDPart(m_cache, m_excelResolver);
-        exdWidget->setReadOnly(true); // Editing here isn't supported yet
-        exdWidget->loadSheet(info.filePath().remove(QStringLiteral(".exh")).remove(QStringLiteral("exd/")), file);
-        addTab(exdWidget);
-
-        m_fileActionsMenu->addAction(exdWidget->selectLanguageAction());
-        m_fileActionsMenu->addAction(exdWidget->saveCsvAction());
-    } break;
-    case FileType::ExcelData: {
-        const auto exdLayout = new QVBoxLayout();
-
-        const auto helpLabel = new QLabel(i18n("Excel data files cannot be viewed standalone, select the EXH file instead."));
-        helpLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-        exdLayout->addWidget(helpLabel, 0, Qt::AlignHCenter | Qt::AlignBottom);
-
-        const auto goToButton = new QPushButton(i18n("Go to EXH"));
-        goToButton->setIcon(QIcon::fromTheme(QStringLiteral("go-jump-symbolic")));
-        connect(goToButton, &QPushButton::clicked, this, [this, info] {
-            // TODO: this doesn't work for some names!
-            const auto baseName = info.filePath().split(QStringLiteral("_")).constFirst();
-            const auto newName = QStringLiteral("%1.exh").arg(baseName);
-            Q_UNUSED(m_tree->selectPath(newName));
-        });
-        exdLayout->addWidget(goToButton, 0, Qt::AlignHCenter | Qt::AlignTop);
-
-        const auto exdWidget = new QWidget();
-        exdWidget->setLayout(exdLayout);
-
-        addTab(exdWidget);
-    } break;
-    case FileType::ShaderPackage: {
-        const auto shpkWidget = new SHPKPart();
-        shpkWidget->load(m_cache.platform(), file);
-        addTab(shpkWidget);
-    } break;
-    case FileType::CharaMakeParams: {
-        const auto cmpWidget = new CmpPart();
-        cmpWidget->load(m_cache.platform(), file);
-        addTab(cmpWidget);
-    } break;
-    case FileType::Skeleton: {
-        const auto sklbWidget = new SklbPart();
-        sklbWidget->load(physis_skeleton_parse(m_cache.platform(), file));
-        addTab(sklbWidget);
-    } break;
-    case FileType::Dictionary: {
-        const auto dicWidget = new DicPart();
-        dicWidget->load(m_cache.platform(), file);
-        addTab(dicWidget);
-    } break;
-    case FileType::LuaBytecode: {
-        const auto luabWidget = new LuabPart();
-        luabWidget->load(file);
-        addTab(luabWidget);
-    } break;
-    case FileType::HardwareCursor: {
-        const auto texWidget = new TexPart();
-        texWidget->loadHwc(m_cache.platform(), file);
-        addTab(texWidget);
-
-        m_fileActionsMenu->addAction(texWidget->saveImageAction());
-    } break;
-    case FileType::SharedGroup: {
-        const auto scenePart = new ScenePart(m_cache);
-        scenePart->loadSgb(file);
-        Q_EMIT scenePart->sceneState()->mapLoaded();
-        addTab(scenePart);
-    } break;
-    case FileType::TimelineMotion: {
-        const auto tmbPart = new TmbPart();
-        tmbPart->load(m_cache.platform(), file);
-        addTab(tmbPart);
-    } break;
-    case FileType::Shader: {
-        const auto shcdPart = new SHCDPart();
-        shcdPart->load(m_cache.platform(), file);
-        addTab(shcdPart);
-    } break;
-    case FileType::LayerVariableBinary: {
-        const auto scenePart = new ScenePart(m_cache);
-        scenePart->loadLvb(file);
-        Q_EMIT scenePart->sceneState()->mapLoaded();
-        addTab(scenePart);
-    } break;
-    case FileType::Png: {
-        const auto texWidget = new TexPart();
-        texWidget->loadPng(file);
-        addTab(texWidget);
-
-        m_fileActionsMenu->addAction(texWidget->saveImageAction());
-    } break;
-    case FileType::AnimatedVisualEffect: {
-        const auto avfx = physis_avfx_parse(m_cache.platform(), file);
-
-        Transformation transformation{};
-        transformation.scale[0] = 1;
-        transformation.scale[1] = 1;
-        transformation.scale[2] = 1;
-
-        const auto mdlWidget = new MDLPart(m_cache, false, this);
-        mdlWidget->addThreePointLighting();
-        mdlWidget->addVfx(avfx, transformation, QStringLiteral("vfx"));
-        addTab(mdlWidget);
-    } break;
-    case FileType::SoundCompressedData: {
-        const auto scdWidget = new ScdPart();
-        scdWidget->load(m_cache.platform(), file);
-        addTab(scdWidget);
-    } break;
-    case FileType::CutsceneBinary: {
-        const auto cutbWidget = new CutbPart(m_cache);
-        cutbWidget->load(m_cache.platform(), file);
-        addTab(cutbWidget);
-    } break;
-    default:
-        break;
-    }
-
-    if (FileTypes::isDebugInformationApplicable(type)) {
-        auto debugInformation = FileTypes::printDebugInformation(type, m_cache.platform(), file);
-        constexpr int maxDebugInformationLength = 1000000; // NOTE: This is in place so files like bg.shpk (which contains HLSL bytecode) doesn't OOM
-        if (debugInformation.length() > maxDebugInformationLength) {
-            debugInformation.resize(maxDebugInformationLength);
-            debugInformation.append(i18n("<truncated>"));
+        } break;
+        case FileType::SoundCompressedData: {
+            const auto scdWidget = new ScdPart();
+            scdWidget->load(m_cache.platform(), file);
+            addTab(scdWidget);
+        } break;
+        case FileType::CutsceneBinary: {
+            const auto cutbWidget = new CutbPart(m_cache);
+            cutbWidget->load(m_cache.platform(), file);
+            addTab(cutbWidget);
+        } break;
+        default:
+            break;
         }
 
-        const auto debugInformationText = new TextEditor();
-        debugInformationText->setHighlightingMode(QStringLiteral("rust"));
-        debugInformationText->setText(debugInformation);
+        if (FileTypes::isDebugInformationApplicable(type)) {
+            auto debugInformation = FileTypes::printDebugInformation(type, m_cache.platform(), file);
+            constexpr int maxDebugInformationLength = 1000000; // NOTE: This is in place so files like bg.shpk (which contains HLSL bytecode) doesn't OOM
+            if (debugInformation.length() > maxDebugInformationLength) {
+                debugInformation.resize(maxDebugInformationLength);
+                debugInformation.append(i18n("<truncated>"));
+            }
 
-        m_partHolder->addTab(debugInformationText, QIcon::fromTheme(QStringLiteral("format-text-code-symbolic")), i18nc("@title:tab", "Parsed"));
+            const auto debugInformationText = new TextEditor();
+            debugInformationText->setHighlightingMode(QStringLiteral("rust"));
+            debugInformationText->setText(debugInformation);
+
+            m_partHolder->addTab(debugInformationText, QIcon::fromTheme(QStringLiteral("format-text-code-symbolic")), i18nc("@title:tab", "Parsed"));
+        }
     }
 
     // Disable file actions if there are no actions to take
