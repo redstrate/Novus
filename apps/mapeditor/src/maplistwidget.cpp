@@ -98,6 +98,9 @@ MapListWidget::MapListWidget(FileCache &cache, QWidget *parent)
                 completePlaceName += qPlaceName + QStringLiteral(", ");
             }
             completePlaceName.resize(completePlaceName.size() - 2); // Remove last comma and space
+            if (completePlaceName.isEmpty()) {
+                completePlaceName = i18n("<Empty PlaceName>");
+            }
 
             auto item = new QStandardItem();
             item->setData(QString::fromStdString(bg));
