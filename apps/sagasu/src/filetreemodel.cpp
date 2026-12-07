@@ -193,6 +193,24 @@ QVariant FileTreeModel::data(const QModelIndex &index, const int role) const
         }
         if (item->type == TreeType::File) {
             if (item->name.isEmpty()) {
+                // We want to do this lazily, for obvious reasons (some files could be expensive to load)
+                if (!item->triedToGuess) {
+                    const auto file = physis_sqpack_read_from_hash(&m_cache.resource(), item->indexPath.toStdString().c_str(), item->originalHash);
+                    item->isEmpty = file.size == 0;
+                    if (file.size > 0) {
+                        item->guessedFileType = FileTypes::guessFileType(file);
+                        physis_free_file(&file);
+                    }
+
+                    item->triedToGuess = true;
+                }
+
+                if (const auto fileType = item->guessedFileType) {
+                    return i18n("%1 File (%2)").arg(FileTypes::getFiletypeName(*fileType)).arg(item->hash);
+                }
+                if (item->isEmpty) {
+                    return i18n("Empty File (%1)").arg(item->hash);
+                }
                 return i18n("Unknown File (%1)").arg(item->hash);
             }
             return item->name;

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "filetypes.h"
 #include "hashdatabase.h"
 #include "physis.hpp"
 
@@ -23,6 +24,11 @@ struct TreeInformation {
     uint32_t hash = 0;
     Hash originalHash;
     QString indexPath;
+
+    // for unknown file guesswork
+    std::optional<FileType> guessedFileType;
+    bool triedToGuess = false;
+    bool isEmpty = false;
 
     std::vector<TreeInformation *> children;
 
