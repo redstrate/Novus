@@ -1,14 +1,12 @@
 app-id: zone.xiv.novus
 runtime: org.kde.Platform
-runtime-version: '6.10'
+runtime-version: '6.11'
 sdk: org.kde.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 command: novus-launcher
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
-  build-args:
-    - --share=network
 cleanup:
   - /include
   - /lib
@@ -28,6 +26,8 @@ finish-args:
 modules:
   - name: glm
     buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     sources:
       - type: git
         url: https://github.com/g-truc/glm.git
@@ -36,6 +36,7 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DJSON_BuildTests=OFF
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     sources:
       - type: git
         url: https://github.com/nlohmann/json.git
@@ -53,6 +54,7 @@ modules:
     builddir: true
     config-opts:
       - -DSPIRV_SKIP_EXECUTABLES=ON
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     cleanup:
       - /bin
     sources:
@@ -70,7 +72,7 @@ modules:
   - name: glslang
     buildsystem: cmake-ninja
     config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DGLSLANG_TESTS=OFF
       - -DENABLE_OPT=OFF
     cleanup:
@@ -83,6 +85,7 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DCORROSION_BUILD_TESTS=OFF
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     build-options:
       env:
         - CARGO_HOME: /run/build/corrosion/cargo
@@ -96,9 +99,11 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DRust_COMPILER=/usr/lib/sdk/rust-stable/bin/rustc
+      - -DBUILD_TESTING=OFF
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     build-options:
       build-args:
-        - --share=network # needed for cargo unfortunately, flatpak has no native support (yet)
+        - --share=network # TODO: port to generated sources
     sources:
       - type: dir
         path: .
