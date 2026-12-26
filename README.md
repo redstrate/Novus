@@ -15,15 +15,25 @@ Here is an exhaustive list of tooling available here:
 * Enemy Editor, a graphical way to view enemy models.
 * Patch Diff, to see what files changed for a given patch.
 
-## Usage
+## Get It
 
 Visit [our page on xiv.zone](https://xiv.zone/software/novus/install/) for links to the Windows and Linux binaries.
 
-Or refer to the [building document](BUILDING.md) for instructions on how to build Novus.
+## Building
+
+Currently, the only documented way to build Novus is through `flatpak-builder`:
+
+```shell
+flatpak-builder build --user --install --install-deps-from=flathub zone.xiv.novus.yml
+```
+
+Other platforms may be supported, but you're on your own.
 
 ## Contributing & Support
 
 Submitting patches to help fix bugs or add functionality is appreciated. Filing issues is also great, but I do this in my free time so please don't expect professional support.
+
+Novus follows the [standard AI policy for all xiv.zone projects](https://xiv.zone/ai-policy): it is not allowed.
 
 ## License
 
