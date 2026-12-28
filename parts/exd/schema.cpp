@@ -9,8 +9,10 @@
 #include <QFile>
 #include <QStandardPaths>
 
-Schema::Schema(const QString &path)
+Schema::Schema(const QString &name)
+    : m_name(name)
 {
+    const auto path = getPath(name);
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         qWarning() << "File could not be opened" << path << file.errorString();
@@ -48,6 +50,11 @@ QString Schema::getPath(const QString &name)
     const QDir schemaDir = dataDir.absoluteFilePath(QStringLiteral("schema"));
 
     return schemaDir.absoluteFilePath(QStringLiteral("%1.yml").arg(name));
+}
+
+QString Schema::name() const
+{
+    return m_name;
 }
 
 QString Schema::nameForColumn(const uint32_t index) const

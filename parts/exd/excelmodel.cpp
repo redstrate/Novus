@@ -12,6 +12,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QStandardPaths>
+#include <kawari.hpp>
 #include <magic_enum.hpp>
 
 ExcelModel::ExcelModel(const physis_EXH &exh,
@@ -129,8 +130,13 @@ QVariant ExcelModel::data(const QModelIndex &index, const int role) const
             }
 
             const auto resolvedRow = data(index, ResolvedRowRole).toInt();
-
+            if (kawariDisplayForRow(resolvedSheet, resolvedRow)) {
+                return i18n("Name from Kawari, links to %1#%2").arg(resolvedSheet).arg(resolvedRow);
+            }
             return i18n("Links to %1#%2").arg(resolvedSheet).arg(resolvedRow);
+        }
+        if (kawariDisplayForRow(m_schema.name(), index.row())) {
+            return i18n("Name from Kawari");
         }
     }
     if (role == ResolvedSheetRole) {
@@ -332,6 +338,10 @@ int ExcelModel::displayFieldColumn() const
 
 QVariant ExcelModel::displayForColumn(const Schema &schema, const uint32_t row, const uint32_t column, const physis_Field &data) const
 {
+    if (const auto display = kawariDisplayForRow(schema.name(), row)) {
+        return *display;
+    }
+
     uint32_t targetRowId;
     switch (data.tag) {
     case physis_Field::Tag::Int8:
@@ -371,7 +381,7 @@ QVariant ExcelModel::displayForColumn(const Schema &schema, const uint32_t row, 
             const auto &[sheetName, row] = *value;
 
             // Load schema for this sheet
-            const Schema schema(Schema::getPath(sheetName));
+            const Schema schema(sheetName);
 
             if (const auto displayFieldIndex = schema.displayFieldIndex()) {
                 if (const auto field = m_resolver->translateSchemaColumn(sheetName, &row.row(), *displayFieldIndex); field != nullptr) {
@@ -379,6 +389,9 @@ QVariant ExcelModel::displayForColumn(const Schema &schema, const uint32_t row, 
                 }
                 qWarning() << "Could not fetch displayField! This is a bug in Novus.";
             } else {
+                if (const auto display = kawariDisplayForRow(schema.name(), targetRowId)) {
+                    return *display;
+                }
                 return QStringLiteral("%1#%2").arg(sheetName).arg(targetRowId);
             }
         }
@@ -539,6 +552,36 @@ std::optional<QVariant> ExcelModel::contextFor(const uint32_t row, const uint32_
         qWarning() << "indexForName(" << contextName << ") failed";
     }
     return {};
+}
+
+template<typename T>
+static std::optional<QString> enumToString(uint32_t row)
+{
+    if (row < magic_enum::enum_count<T>() && row > 0) {
+        QString name = QString::fromUtf8(magic_enum::enum_name(static_cast<T>(row)));
+        if (!name.isEmpty()) {
+            return QStringLiteral("[%1]").arg(name);
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<QString> ExcelModel::kawariDisplayForRow(const QString &name, const uint32_t row)
+{
+    if (name == QStringLiteral("PublicContentType")) {
+        return enumToString<PublicContentType>(row);
+    }
+    if (name == QStringLiteral("TerritoryIntendedUse")) {
+        return enumToString<TerritoryIntendedUse>(row);
+    }
+    if (name == QStringLiteral("InstanceContentType")) {
+        return enumToString<InstanceContentType>(row);
+    }
+    if (name == QStringLiteral("ActionCategory")) {
+        return enumToString<ActionCategory>(row);
+    }
+
+    return std::nullopt;
 }
 
 #include "moc_excelmodel.cpp"

@@ -12,12 +12,14 @@
 class Schema
 {
 public:
-    explicit Schema(const QString &path);
+    explicit Schema(const QString &name);
 
     /**
      * @return The path to the schema for a given sheet name.
      */
     static QString getPath(const QString &name);
+
+    [[nodiscard]] QString name() const;
 
     /**
      * @brief Returns a human-readable name for the given column.
@@ -96,4 +98,5 @@ private:
 
     std::vector<Field> m_fields;
     QString m_displayField;
+    QString m_name;
 };

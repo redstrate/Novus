@@ -91,6 +91,11 @@ private:
 
     std::optional<QVariant> contextFor(const uint32_t row, uint32_t column) const;
 
+    /**
+     * @brief Returns a nice display for a given row if Kawari has a type for it.
+     */
+    static std::optional<QString> kawariDisplayForRow(const QString &name, uint32_t row);
+
     physis_EXH m_exh;
     physis_ExcelSheetPage m_page;
     uint32_t m_rowCount = 0;

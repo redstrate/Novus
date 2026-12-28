@@ -622,7 +622,7 @@ bool EXDPart::isModified() const
 
 void EXDPart::loadTables()
 {
-    const Schema schema(Schema::getPath(m_name));
+    const Schema schema(m_name);
 
     clear();
 

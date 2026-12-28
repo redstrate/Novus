@@ -55,7 +55,7 @@ ExcelEdit::ExcelEdit(const SceneState *state, const QStringList &excelSheets, ui
                 auto sheet = state->cache().readExcelSheet(sheetName, &exh, language);
                 m_sheets.push_back(sheet);
 
-                const Schema schema(Schema::getPath(sheetName));
+                const Schema schema(sheetName);
 
                 for (uint32_t i = 0; i < sheet.page_count; i++) {
                     m_models.push_back({sheetName, new ExcelModel(exh, sheet.pages[i], schema, resolver, state->cache(), language)});
