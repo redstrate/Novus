@@ -438,7 +438,6 @@ QVariant ExcelModel::displayForData(const physis_Field &data)
             if (!a.isEmpty()) {
                 return a;
             }
-            result = i18n("(Intentionally blank)");
         }
         break;
     case physis_Field::Tag::Bool:
