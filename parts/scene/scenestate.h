@@ -174,6 +174,16 @@ public:
      */
     std::optional<uint32_t> lookupFateEventRange(uint32_t id) const;
 
+    /**
+     * @return The event ID associated with this event range.
+     */
+    std::optional<uint32_t> lookupEventEventRange(uint32_t id) const;
+
+    /**
+     * @return The GimmickRect associated with this event range.
+     */
+    std::optional<uint32_t> lookupGimmickRectEventRange(uint32_t id) const;
+
     float longestAnimationTime() const;
 
     void updateAllAnimations(float time);
@@ -197,6 +207,8 @@ private:
     physis_ExcelSheet m_eobjNameSheet{};
     physis_ExcelSheet m_bnpcNameSheet{};
     physis_ExcelSheet m_fateSheet{};
+    physis_ExcelSheet m_levelSheet{};
+    physis_ExcelSheet m_gimmickRectSheet{};
     float m_longestAnimationTime = 0.0f;
     FileCache &m_cache;
 };

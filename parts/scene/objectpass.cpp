@@ -643,9 +643,20 @@ void ObjectPass::addLayer(VkCommandBuffer commandBuffer,
         case physis_LayerEntry::Tag::ChairMarker:
             drawBillboard(commandBuffer, camera, m_chairTexture, billboardColor, pos);
             break;
-        case physis_LayerEntry::Tag::Sound:
+        case physis_LayerEntry::Tag::Sound: {
+            // they're also sized i think
+            const glm::vec4 discardCubeLines = glm::vec4(1);
+            vkCmdPushConstants(commandBuffer,
+                               m_pipelineLayout,
+                               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                               sizeof(glm::mat4) * 2 + sizeof(glm::vec4),
+                               sizeof(glm::vec4),
+                               &discardCubeLines);
+
+            Primitives::DrawCube(commandBuffer);
+
             drawBillboard(commandBuffer, camera, m_soundTexture, billboardColor, pos);
-            break;
+        } break;
         case physis_LayerEntry::Tag::EventObject:
             drawBillboard(commandBuffer, camera, m_eobjTexture, billboardColor, pos);
             break;

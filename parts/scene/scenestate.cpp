@@ -82,6 +82,38 @@ SceneState::SceneState(FileCache &cache, QObject *parent)
             physis_exh_free(&exh);
         }
     }
+
+    // Level
+    {
+        const auto exhFile = m_cache.read(QStringLiteral("exd/level.exh"));
+        if (exhFile.size == 0) {
+            qWarning() << "Failed to read exd/level.exh";
+        } else {
+            const auto exh = physis_exh_parse(cache.platform(), exhFile);
+            if (!exh.p_ptr) {
+                qWarning() << "Failed to parse exd/level.exh";
+            } else {
+                m_levelSheet = m_cache.readExcelSheet(QStringLiteral("Level"), &exh, getLanguage());
+            }
+            physis_exh_free(&exh);
+        }
+    }
+
+    // GimmickRect
+    {
+        const auto exhFile = m_cache.read(QStringLiteral("exd/gimmickrect.exh"));
+        if (exhFile.size == 0) {
+            qWarning() << "Failed to read exd/gimmickrect.exh";
+        } else {
+            const auto exh = physis_exh_parse(cache.platform(), exhFile);
+            if (!exh.p_ptr) {
+                qWarning() << "Failed to parse exd/gimmickrect.exh";
+            } else {
+                m_gimmickRectSheet = m_cache.readExcelSheet(QStringLiteral("GimmickRect"), &exh, getLanguage());
+            }
+            physis_exh_free(&exh);
+        }
+    }
 }
 
 SceneState::~SceneState()
@@ -501,6 +533,37 @@ std::optional<uint32_t> SceneState::lookupFateEventRange(const uint32_t id) cons
     return {};
 }
 
+std::optional<uint32_t> SceneState::lookupEventEventRange(uint32_t id) const
+{
+    if (m_levelSheet.p_ptr) {
+        for (uint32_t i = 0; i < m_levelSheet.page_count; i++) {
+            for (uint32_t j = 0; j < m_levelSheet.pages[i].entry_count; j++) {
+                if (m_levelSheet.pages[i].entries[j].row_id == id) {
+                    const auto eventId = m_levelSheet.pages[i].entries[j].subrows[0].columns[8].u_int32._0;
+                    if (eventId != 0) {
+                        return eventId;
+                    }
+                }
+            }
+        }
+    }
+    return {};
+}
+
+std::optional<uint32_t> SceneState::lookupGimmickRectEventRange(const uint32_t id) const
+{
+    if (m_gimmickRectSheet.p_ptr) {
+        for (uint32_t i = 0; i < m_gimmickRectSheet.page_count; i++) {
+            for (uint32_t j = 0; j < m_gimmickRectSheet.pages[i].entry_count; j++) {
+                // Location column
+                if (m_gimmickRectSheet.pages[i].entries[j].subrows[0].columns[0].u_int32._0 == id) {
+                    return m_gimmickRectSheet.pages[i].entries[j].row_id;
+                }
+            }
+        }
+    }
+    return {};
+}
 float SceneState::longestAnimationTime() const
 {
     return m_longestAnimationTime;

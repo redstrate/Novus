@@ -24,6 +24,7 @@
 #include "exceledit.h"
 #include "filetypes.h"
 #include "floatedit.h"
+#include "kawari.hpp"
 #include "objectidedit.h"
 #include "uintedit.h"
 #include "utility.h"
@@ -975,6 +976,16 @@ void ObjectPropertiesWidget::addEventRangeSection(const uint32_t instanceId, phy
         const auto fateIdEdit = new ExcelEdit(m_appState, {QStringLiteral("Fate")}, fateId.value());
         fateIdEdit->setReadOnly(true);
         layout->addRow(i18n("Used by FATE"), fateIdEdit);
+    } else if (const auto eventId = m_appState->lookupEventEventRange(instanceId)) {
+        const auto eventType = static_cast<HandlerType>(*eventId >> 16);
+        layout->addRow(i18n("Used by Event"), new QLabel(i18n("%1 (%2)", *eventId, QString::fromUtf8(magic_enum::enum_name(eventType)))));
+    } else if (auto gimmickRectId = m_appState->lookupGimmickRectEventRange(instanceId)) {
+        const auto gimmickRectIdEdit = new ExcelEdit(m_appState, {QStringLiteral("GimmickRect")}, gimmickRectId.value());
+        gimmickRectIdEdit->setReadOnly(true);
+        layout->addRow(i18n("Used by GimmickRect"), gimmickRectIdEdit);
+    } else {
+        layout->addRow(
+            new QLabel(i18n("Nothing is attached to this EventRange, that seems suspicious? (Or it's used in a client-side quest/event/Lua thing.)")));
     }
 }
 
@@ -1249,6 +1260,18 @@ void ObjectPropertiesWidget::addSoundSection(physis_SoundInstanceObject &sound)
         sound.asset_path = toCString(soundAssetPathEdit->path());
     });
     layout->addRow(i18n("Asset Path"), soundAssetPathEdit);
+
+    const auto soundEffectTypeEdit = new EnumEdit<SoundEffectType>();
+    soundEffectTypeEdit->setValue(sound.parameters.sound_effect_type);
+    layout->addRow(i18n("Sound Effect Type"), soundEffectTypeEdit);
+
+    const auto autoPlayEdit = new BoolEdit();
+    autoPlayEdit->setValue(sound.parameters.auto_play);
+    layout->addRow(i18n("Auto Play"), autoPlayEdit);
+
+    const auto isNoFarClipEdit = new BoolEdit();
+    isNoFarClipEdit->setValue(sound.parameters.is_no_far_clip);
+    layout->addRow(i18n("Is No Far Clip"), isNoFarClipEdit);
 }
 
 void ObjectPropertiesWidget::addCollisionBoxSection(physis_CollisionBoxInstanceObject &collisionBox)
